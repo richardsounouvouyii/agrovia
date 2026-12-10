@@ -17,10 +17,29 @@ import {
   DEMO_OTP_CODE,
   MOCK_DASHBOARD_OVERVIEWS,
 } from '@/mocks/fixtures/authFixtures';
-import { MOCK_FEATURED_VETS } from '@/mocks/fixtures/homeFixtures';
+import {
+  addLivestockGroup,
+  addLivestockReminder,
+  applyVetDecision,
+  createCareRequest,
+  getCareRequests,
+  getLivestockGroups,
+  getVeterinarians,
+  toggleLivestockReminder,
+  toVeterinarianSummary,
+  updateVetAgenda,
+  type CreateCareRequestPayload,
+  type VetDecisionPayload,
+} from '@/mocks/veterinaryStore';
 import { toProductListingSummary } from '@/mocks/fixtures/productsFixtures';
 import type { DemoUser, UserRole } from '@/types/auth';
 import type { ListingLifecycleStatus } from '@/types/orders';
+import type {
+  LivestockSpecies,
+  SanitaryReminder,
+  VetAvailabilityStatus,
+  VetSlotDto,
+} from '@/types/veterinary';
 
 export interface MockRequestContext {
   method: string;
@@ -282,15 +301,171 @@ export async function resolveMockEndpoint(
     };
   }
 
+  // GET /veterinarians — accueil (limit) et annuaire complet avec filtres (Lot 5)
   if (context.method === 'GET' && context.path === '/veterinarians') {
-    const limit = Number(context.query?.limit ?? 3);
+    const q = typeof context.query?.q === 'string' ? normalizeText(context.query.q) : '';
+    const commune =
+      typeof context.query?.commune === 'string' ? normalizeText(context.query.commune) : '';
+    const department =
+      typeof context.query?.department === 'string'
+        ? normalizeText(context.query.department)
+        : '';
+    const specialite =
+      typeof context.query?.specialite === 'string'
+        ? normalizeText(context.query.specialite)
+        : '';
+    const availability =
+      typeof context.query?.availability === 'string' ? context.query.availability : '';
+    const verifiedOnly =
+      context.query?.verifiedOnly === true || context.query?.verifiedOnly === 'true';
+
+    let list = getVeterinarians();
+
+    if (q) {
+      list = list.filter((vet) =>
+        normalizeText(
+          `${vet.displayName} ${vet.title} ${vet.commune} ${vet.department} ${vet.specialties.join(' ')}`,
+        ).includes(q),
+      );
+    }
+    if (commune) {
+      list = list.filter(
+        (vet) =>
+          normalizeText(vet.commune) === commune ||
+          normalizeText(vet.interventionRadiusLabel).includes(commune),
+      );
+    }
+    if (department) {
+      list = list.filter((vet) => normalizeText(vet.department) === department);
+    }
+    if (specialite) {
+      list = list.filter((vet) =>
+        normalizeText(
+          `${vet.specialties.join(' ')} ${vet.speciesCovered.join(' ')} ${vet.title}`,
+        ).includes(specialite),
+      );
+    }
+    if (availability) {
+      list = list.filter((vet) => vet.availabilityStatus === availability);
+    }
+    if (verifiedOnly) {
+      list = list.filter((vet) => vet.verified);
+    }
+
+    const limitParam = context.query?.limit;
+    if (limitParam !== undefined) {
+      const limit = Number(limitParam);
+      const sliced = list
+        .filter((v) => v.verified)
+        .slice(0, Number.isFinite(limit) && limit > 0 ? limit : 3)
+        .map(toVeterinarianSummary);
+      return { items: sliced, total: sliced.length };
+    }
+
     return {
-      items: MOCK_FEATURED_VETS.slice(
-        0,
-        Number.isFinite(limit) && limit > 0 ? limit : 3,
-      ),
-      total: MOCK_FEATURED_VETS.length,
+      items: list,
+      total: list.length,
     };
+  }
+
+  // GET /veterinarians/:id — profil complet vétérinaire (Lot 5)
+  const vetDetailMatch = context.path.match(/^\/veterinarians\/([^/]+)$/);
+  if (context.method === 'GET' && vetDetailMatch) {
+    const vetId = vetDetailMatch[1];
+    const found = getVeterinarians().find((v) => v.id === vetId);
+    if (!found) {
+      throw new MockHttpError('Profil vétérinaire introuvable.', 404, 'NOT_FOUND');
+    }
+    return found;
+  }
+
+  // PATCH /veterinarians/:id/agenda — mise à jour agenda & créneaux pro (Lot 5)
+  const vetAgendaMatch = context.path.match(/^\/veterinarians\/([^/]+)\/agenda$/);
+  if (context.method === 'PATCH' && vetAgendaMatch) {
+    const vetId = vetAgendaMatch[1] ?? '';
+    const patch = (context.body ?? {}) as {
+      availabilityStatus?: VetAvailabilityStatus;
+      addSlot?: Omit<VetSlotDto, 'id'>;
+      removeSlotId?: string;
+    };
+    const updated = updateVetAgenda(vetId, patch);
+    if (!updated) {
+      throw new MockHttpError('Profil vétérinaire introuvable.', 404, 'NOT_FOUND');
+    }
+    return updated;
+  }
+
+  // GET & POST /livestock — carnet sanitaire privé du cheptel (Lot 5)
+  if (context.method === 'GET' && context.path === '/livestock') {
+    const items = getLivestockGroups();
+    return { items, total: items.length };
+  }
+
+  if (context.method === 'POST' && context.path === '/livestock') {
+    const payload = context.body as {
+      name: string;
+      species: LivestockSpecies;
+      headCount: number;
+      commune: string;
+      notes?: string;
+    };
+    return addLivestockGroup(payload);
+  }
+
+  const reminderAddMatch = context.path.match(/^\/livestock\/([^/]+)\/reminders$/);
+  if (context.method === 'POST' && reminderAddMatch) {
+    const groupId = reminderAddMatch[1] ?? '';
+    const payload = context.body as {
+      title: string;
+      dueDate: string;
+      category: SanitaryReminder['category'];
+    };
+    const updated = addLivestockReminder(groupId, payload);
+    if (!updated) {
+      throw new MockHttpError('Lot d’animaux introuvable.', 404, 'NOT_FOUND');
+    }
+    return updated;
+  }
+
+  const reminderToggleMatch = context.path.match(
+    /^\/livestock\/([^/]+)\/reminders\/([^/]+)\/toggle$/,
+  );
+  if (context.method === 'POST' && reminderToggleMatch) {
+    const groupId = reminderToggleMatch[1] ?? '';
+    const reminderId = reminderToggleMatch[2] ?? '';
+    const updated = toggleLivestockReminder(groupId, reminderId);
+    if (!updated) {
+      throw new MockHttpError('Rappel sanitaire introuvable.', 404, 'NOT_FOUND');
+    }
+    return updated;
+  }
+
+  // GET, POST & action /appointments — demandes de soins et consultations (Lot 5)
+  if (context.method === 'GET' && context.path === '/appointments') {
+    const vetId = typeof context.query?.vetId === 'string' ? context.query.vetId : undefined;
+    const all = getCareRequests();
+    const filtered = vetId ? all.filter((item) => item.veterinarianId === vetId) : all;
+    return { items: filtered, total: filtered.length };
+  }
+
+  if (context.method === 'POST' && context.path === '/appointments') {
+    const payload = context.body as CreateCareRequestPayload;
+    const result = createCareRequest(payload);
+    if (!result.ok) {
+      throw new MockHttpError(result.message, result.status, 'APPOINTMENT_ERROR');
+    }
+    return result.request;
+  }
+
+  const appointmentDecisionMatch = context.path.match(/^\/appointments\/([^/]+)\/decision$/);
+  if (context.method === 'POST' && appointmentDecisionMatch) {
+    const requestId = appointmentDecisionMatch[1] ?? '';
+    const payload = context.body as VetDecisionPayload;
+    const result = applyVetDecision(requestId, payload);
+    if (!result.ok) {
+      throw new MockHttpError(result.message, result.status, 'DECISION_ERROR');
+    }
+    return result.request;
   }
 
   // POST /auth/login — initie un OTP simulé pour un compte démo ou un numéro saisi

@@ -60,8 +60,8 @@ export function getSidebarNavItems(role: UserRole): DashboardNavItem[] {
       { label: 'Annonces fumier', shortLabel: 'Annonces', to: '/app/annonces', icon: Sprout },
       { label: 'Achats & ventes', shortLabel: 'Commandes', to: '/app/achats', icon: ShoppingBag },
       { label: 'Finances (démo)', to: '/app/finances', icon: Wallet },
-      { label: 'Mon cheptel', to: '/app/cheptel', icon: ClipboardList, lotBadge: 'Lot 5' },
-      { label: 'Santé animale', shortLabel: 'Santé', to: '/app/sante', icon: HeartPulse, lotBadge: 'Lot 5' },
+      { label: 'Mon cheptel', to: '/app/cheptel', icon: ClipboardList },
+      { label: 'Santé animale', shortLabel: 'Santé', to: '/app/sante', icon: HeartPulse },
       ...commonEnd,
     ];
   }
@@ -69,8 +69,8 @@ export function getSidebarNavItems(role: UserRole): DashboardNavItem[] {
   if (role === 'veterinaire') {
     return [
       ...commonStart,
-      { label: 'Mon agenda', shortLabel: 'Agenda', to: '/app/pro/agenda', icon: Calendar, lotBadge: 'Lot 5' },
-      { label: 'Consultations', shortLabel: 'Soins', to: '/app/pro/consultations', icon: Stethoscope, lotBadge: 'Lot 5' },
+      { label: 'Mon agenda', shortLabel: 'Agenda', to: '/app/pro/agenda', icon: Calendar },
+      { label: 'Consultations', shortLabel: 'Soins', to: '/app/pro/consultations', icon: Stethoscope },
       ...commonEnd,
     ];
   }
@@ -114,6 +114,15 @@ export function getMobileBottomNavItems(role: UserRole): DashboardNavItem[] {
       { label: 'Tableau de bord', shortLabel: 'Tableau', to: '/app', icon: LayoutDashboard, end: true },
       { label: 'Annonces', shortLabel: 'Annonces', to: '/app/annonces', icon: Package },
       { label: 'Marché', shortLabel: 'Marché', to: '/marketplace', icon: Store },
+      { label: 'Mon profil', shortLabel: 'Profil', to: '/app/profil', icon: User },
+    ];
+  }
+
+  if (role === 'veterinaire') {
+    return [
+      { label: 'Tableau de bord', shortLabel: 'Tableau', to: '/app', icon: LayoutDashboard, end: true },
+      { label: 'Mon agenda', shortLabel: 'Agenda', to: '/app/pro/agenda', icon: Calendar },
+      { label: 'Consultations', shortLabel: 'Soins', to: '/app/pro/consultations', icon: Stethoscope },
       { label: 'Mon profil', shortLabel: 'Profil', to: '/app/profil', icon: User },
     ];
   }

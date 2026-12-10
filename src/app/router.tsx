@@ -81,6 +81,42 @@ const FinancesPage = lazy(() =>
   })),
 );
 
+const VeterinariansDirectoryPage = lazy(() =>
+  import('@/features/veterinary/pages/VeterinariansDirectoryPage').then((mod) => ({
+    default: mod.VeterinariansDirectoryPage,
+  })),
+);
+
+const VeterinarianProfilePage = lazy(() =>
+  import('@/features/veterinary/pages/VeterinarianProfilePage').then((mod) => ({
+    default: mod.VeterinarianProfilePage,
+  })),
+);
+
+const LivestockPage = lazy(() =>
+  import('@/features/livestock/pages/LivestockPage').then((mod) => ({
+    default: mod.LivestockPage,
+  })),
+);
+
+const AnimalHealthPage = lazy(() =>
+  import('@/features/livestock/pages/AnimalHealthPage').then((mod) => ({
+    default: mod.AnimalHealthPage,
+  })),
+);
+
+const VetAgendaPage = lazy(() =>
+  import('@/features/veterinary/pages/VetAgendaPage').then((mod) => ({
+    default: mod.VetAgendaPage,
+  })),
+);
+
+const VetConsultationsPage = lazy(() =>
+  import('@/features/veterinary/pages/VetConsultationsPage').then((mod) => ({
+    default: mod.VetConsultationsPage,
+  })),
+);
+
 function withRouteSuspense(element: ReactNode) {
   return (
     <Suspense
@@ -129,36 +165,11 @@ export const appRoutes: RouteObject[] = [
       },
       {
         path: 'veterinaires',
-        element: (
-          <ComingSoonPage
-            title="Annuaire des professionnels de santé animale"
-            lotLabel="Prévu au Lot 5"
-            summary="L'annuaire vétérinaire recensera les praticiens vérifiés dans les départements pilotes Atlantique, Zou et Collines."
-            plannedFeatures={[
-              'Recherche par commune, espèce et spécialité vétérinaire',
-              'Badge de vérification documentaire et disponibilités déclarées',
-              'Géolocalisation uniquement sur consentement explicite',
-              'Rappel permanent des consignes en cas d’urgence animale',
-            ]}
-            disclaimer="Agrovia ne fournit aucun diagnostic ni prescription automatiques. En cas d'urgence, contactez directement un vétérinaire habilité."
-          />
-        ),
+        element: withRouteSuspense(<VeterinariansDirectoryPage />),
       },
       {
         path: 'veterinaires/:id',
-        element: (
-          <ComingSoonPage
-            title="Profil vétérinaire et demande de rendez-vous"
-            lotLabel="Prévu au Lot 5"
-            summary="Consultez prochainement les qualifications, la zone d'intervention et les créneaux proposés par ce professionnel."
-            plannedFeatures={[
-              'Statut de vérification et espèces prises en charge',
-              'Créneaux ouverts sans garantie de garde 24h/24',
-              'Demande de rendez-vous reliée à un animal ou lot autorisé',
-              'Confidentialité stricte des données de santé animale',
-            ]}
-          />
-        ),
+        element: withRouteSuspense(<VeterinarianProfilePage />),
       },
       {
         path: 'services',
@@ -301,50 +312,26 @@ export const appRoutes: RouteObject[] = [
       },
       {
         path: 'cheptel',
-        element: (
-          <ComingSoonPage
-            title="Gestion du cheptel et carnet sanitaire"
-            lotLabel="Prévu au Lot 5"
-            summary="Suivez vos animaux et lots par espèce, effectifs et rappels sanitaires dans un espace privé."
-            plannedFeatures={[
-              'Fiches espèces et lots (bovins, ovins, caprins, volailles, porcins)',
-              'Historique et rappels sanitaires strictement privés',
-              'Partage uniquement aux vétérinaires explicitement autorisés',
-              'Aucun stockage de dossier clinique dans localStorage',
-            ]}
-          />
-        ),
+        element: withRouteSuspense(<LivestockPage />),
       },
       {
         path: 'sante',
+        element: withRouteSuspense(<AnimalHealthPage />),
+      },
+      {
+        path: 'pro/agenda',
         element: (
-          <ComingSoonPage
-            title="Demandes de soins vétérinaires"
-            lotLabel="Prévu au Lot 5"
-            summary="Créez et suivez vos demandes de rendez-vous auprès des vétérinaires vérifiés."
-            plannedFeatures={[
-              'Description des symptômes et choix du professionnel habilité',
-              'Orientation vers contact direct immédiat pour les urgences',
-              'Suivi des rendez-vous et comptes rendus autorisés',
-              'Aucun diagnostic ni prescription automatiques',
-            ]}
-          />
+          <RequireRole allowedRoles={['veterinaire']}>
+            {withRouteSuspense(<VetAgendaPage />)}
+          </RequireRole>
         ),
       },
       {
-        path: 'pro/*',
+        path: 'pro/consultations',
         element: (
-          <ComingSoonPage
-            title="Agenda et consultations vétérinaires"
-            lotLabel="Prévu au Lot 5"
-            summary="Espace dédié aux professionnels de santé animale vérifiés (créneaux, demandes et comptes rendus simulés)."
-            plannedFeatures={[
-              'Paramétrage des créneaux et communes d’intervention',
-              'Acceptation, refus ou orientation des demandes reçues',
-              'Accès limité aux seuls dossiers autorisés par l’éleveur',
-              'Comptes rendus simulés en mode démonstration',
-            ]}
-          />
+          <RequireRole allowedRoles={['veterinaire']}>
+            {withRouteSuspense(<VetConsultationsPage />)}
+          </RequireRole>
         ),
       },
       {

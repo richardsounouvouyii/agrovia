@@ -107,7 +107,7 @@ export const MOCK_DASHBOARD_OVERVIEWS: Record<UserRole, DashboardOverviewDto> = 
         statusLabel: 'À confirmer',
         priority: 'haute',
         to: '/app/ventes',
-        actionLabel: 'Voir les ventes (Lot 4)',
+        actionLabel: 'Voir les ventes',
       },
       {
         id: 'task-agri-2',
@@ -208,7 +208,7 @@ export const MOCK_DASHBOARD_OVERVIEWS: Record<UserRole, DashboardOverviewDto> = 
         statusLabel: 'Bonne pratique',
         priority: 'normale',
         to: '/app/annonces/nouvelle',
-        actionLabel: 'Publier un lot (Lot 4)',
+        actionLabel: 'Publier un lot',
       },
     ],
     recentActivities: [
@@ -223,7 +223,7 @@ export const MOCK_DASHBOARD_OVERVIEWS: Record<UserRole, DashboardOverviewDto> = 
       {
         id: 'act-elev-2',
         title: 'Rappel carnet sanitaire privé · Lot ovins #02',
-        meta: 'Visible uniquement par votre compte (module complet au Lot 5)',
+        meta: 'Visible uniquement par votre compte',
         statusLabel: 'Privé (démo)',
         to: '/app/cheptel',
       },
@@ -235,7 +235,7 @@ export const MOCK_DASHBOARD_OVERVIEWS: Record<UserRole, DashboardOverviewDto> = 
     roleLabel: 'Espace Vétérinaire',
     headline: 'Gérez vos disponibilités et vos interventions terrain',
     summary:
-      'Votre profil professionnel est en aperçu de démonstration. L’agenda et les consultations cliniques privées seront livrés au Lot 5.',
+      'Paramétrez vos créneaux d’intervention et répondez aux demandes de soins autorisées par les éleveurs (données de démonstration).',
     metrics: [
       {
         id: 'vet-statut',
@@ -253,8 +253,8 @@ export const MOCK_DASHBOARD_OVERVIEWS: Record<UserRole, DashboardOverviewDto> = 
       },
       {
         id: 'vet-module',
-        label: 'Module agenda & soins',
-        valueText: 'Lot 5',
+        label: 'Demandes de soins',
+        valueText: '2 dossiers',
         helperText: 'Confidentialité clinique garantie',
         tone: 'ochre',
       },
@@ -262,21 +262,21 @@ export const MOCK_DASHBOARD_OVERVIEWS: Record<UserRole, DashboardOverviewDto> = 
     priorityTasks: [
       {
         id: 'task-vet-1',
-        title: 'Vérifier les informations publiques de votre profil',
-        description: 'Commune, rayon d’intervention et préférences de contact.',
-        statusLabel: 'Profil',
-        priority: 'normale',
-        to: '/app/profil',
-        actionLabel: 'Mettre à jour le profil',
+        title: 'Traiter les demandes de soins reçues',
+        description: 'Acceptez, orientez ou rédigez un compte rendu de visite simulé.',
+        statusLabel: 'Consultations',
+        priority: 'haute',
+        to: '/app/pro/consultations',
+        actionLabel: 'Ouvrir les consultations',
       },
       {
         id: 'task-vet-2',
-        title: 'Découvrir la feuille de route de l’espace consultations',
-        description: 'Gestion des créneaux, demandes et comptes rendus autorisés au Lot 5.',
-        statusLabel: 'Lot 5',
+        title: 'Mettre à jour vos créneaux et communes d’intervention',
+        description: 'Synchronisé directement avec votre fiche publique dans l’annuaire.',
+        statusLabel: 'Agenda',
         priority: 'normale',
-        to: '/app/pro/consultations',
-        actionLabel: 'Voir le module prévu',
+        to: '/app/pro/agenda',
+        actionLabel: 'Gérer mon agenda',
       },
     ],
     recentActivities: [
