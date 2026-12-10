@@ -1,3 +1,9 @@
+import { BRAND } from '@/app/brand';
+import {
+  DEMO_ACCOUNTS,
+  DEMO_OTP_CODE,
+  MOCK_DASHBOARD_OVERVIEWS,
+} from '@/mocks/fixtures/authFixtures';
 import {
   MOCK_FEATURED_VETS,
   MOCK_RECENT_LISTINGS,
@@ -6,6 +12,7 @@ import {
   MOCK_PRODUCTS,
   toProductListingSummary,
 } from '@/mocks/fixtures/productsFixtures';
+import type { DemoUser, UserRole } from '@/types/auth';
 
 export interface MockRequestContext {
   method: string;
@@ -269,6 +276,106 @@ export async function resolveMockEndpoint(
       ),
       total: MOCK_FEATURED_VETS.length,
     };
+  }
+
+  // POST /auth/login — initie un OTP simulé pour un compte démo ou un numéro saisi
+  if (context.method === 'POST' && context.path === '/auth/login') {
+    const payload = (context.body ?? {}) as { phone?: string };
+    const phone = (payload.phone ?? '').trim();
+    if (!phone) {
+      throw new MockHttpError('Numéro de téléphone requis.', 400, 'INVALID_PHONE');
+    }
+
+    const matched =
+      DEMO_ACCOUNTS.find(
+        (acc) => acc.phone.replace(/\s+/g, '') === phone.replace(/\s+/g, ''),
+      ) ?? {
+        ...DEMO_ACCOUNTS[0]!,
+        id: `usr-demo-${Date.now()}`,
+        phone,
+      };
+
+    return {
+      challengeId: `otp-login-${Date.now()}`,
+      phone: matched.phone,
+      demoHintCode: DEMO_OTP_CODE,
+      expiresInSeconds: 300,
+      mode: 'login' as const,
+      pendingUser: matched,
+    };
+  }
+
+  // POST /auth/register — crée un profil démo et déclenche un OTP simulé
+  if (context.method === 'POST' && context.path === '/auth/register') {
+    const payload = (context.body ?? {}) as {
+      displayName?: string;
+      farmOrOrgName?: string;
+      phone?: string;
+      commune?: string;
+      roles?: UserRole[];
+    };
+
+    const communeEntry =
+      BRAND.pilotCommunes.find((c) => c.name === payload.commune) ?? BRAND.pilotCommunes[0];
+    const requestedRoles: UserRole[] =
+      Array.isArray(payload.roles) && payload.roles.length > 0
+        ? payload.roles
+        : ['agriculteur'];
+
+    const activeRole = requestedRoles[0] ?? 'agriculteur';
+    const needsProValidation =
+      requestedRoles.includes('veterinaire') || requestedRoles.includes('transporteur');
+
+    const pendingUser: DemoUser = {
+      id: `usr-demo-reg-${Date.now()}`,
+      displayName: `${(payload.displayName ?? 'Utilisateur').trim()} (Démo)`,
+      farmOrOrgName:
+        payload.farmOrOrgName?.trim() || `Exploitation ${communeEntry.name} (Démo)`,
+      phone: (payload.phone ?? '+229 01 60 00 09 09').trim(),
+      commune: communeEntry.name,
+      department: communeEntry.department,
+      roles: requestedRoles,
+      activeRole,
+      proVerificationStatus: needsProValidation ? 'en_attente' : 'non_applicable',
+      preferredLanguage: 'fr',
+      privacySharePhoneOnOrder: true,
+      privacyMarketingOptIn: false,
+      isDemoAccount: true,
+    };
+
+    return {
+      challengeId: `otp-reg-${Date.now()}`,
+      phone: pendingUser.phone,
+      demoHintCode: DEMO_OTP_CODE,
+      expiresInSeconds: 300,
+      mode: 'register' as const,
+      pendingUser,
+    };
+  }
+
+  // POST /auth/verify-otp — valide le code OTP simulé (229400)
+  if (context.method === 'POST' && context.path === '/auth/verify-otp') {
+    const payload = (context.body ?? {}) as { code?: string; pendingUser?: DemoUser };
+    if ((payload.code ?? '').trim() !== DEMO_OTP_CODE) {
+      throw new MockHttpError(
+        `Code OTP invalide. En mode démonstration, utilisez le code ${DEMO_OTP_CODE}.`,
+        422,
+        'INVALID_OTP',
+      );
+    }
+    const user = payload.pendingUser ?? DEMO_ACCOUNTS[0]!;
+    return {
+      user,
+      sessionLabel: 'Session fictive de démonstration (aucun jeton serveur)',
+    };
+  }
+
+  // GET /dashboard/overview — synthèses contextuelles selon le rôle actif
+  if (context.method === 'GET' && context.path === '/dashboard/overview') {
+    const roleParam = (context.query?.role as UserRole | undefined) ?? 'agriculteur';
+    const overview =
+      MOCK_DASHBOARD_OVERVIEWS[roleParam] ?? MOCK_DASHBOARD_OVERVIEWS.agriculteur;
+    return overview;
   }
 
   throw new MockHttpError(

@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight, LayoutDashboard, LogOut, X } from 'lucide-react';
 import { BRAND } from '@/app/brand';
 import { AgroviaLogo } from '@/components/shared/AgroviaLogo';
 import { PUBLIC_NAV_ITEMS } from '@/components/shared/navigation/publicNavItems';
+import { Button } from '@/components/ui/Button';
 import { buttonVariants } from '@/components/ui/buttonVariants';
+import { useAuth } from '@/features/auth/context/authContext';
 import { cn } from '@/lib/cn';
 
 export interface MobileNavDrawerProps {
@@ -14,6 +16,7 @@ export interface MobileNavDrawerProps {
 
 export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const { isAuthenticated, logout } = useAuth();
 
   useEffect(() => {
     if (!open) return;
@@ -89,18 +92,44 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
         </nav>
 
         <div className="mt-6 space-y-2.5 border-t border-[var(--color-border)] pt-5">
-          <Link
-            to="/inscription"
-            className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'w-full')}
-          >
-            Créer un compte
-          </Link>
-          <Link
-            to="/connexion"
-            className={cn(buttonVariants({ variant: 'secondary', size: 'md' }), 'w-full')}
-          >
-            Se connecter
-          </Link>
+          {isAuthenticated ? (
+            <>
+              <Link
+                to="/app"
+                className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'w-full')}
+              >
+                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                Mon espace
+              </Link>
+              <Button
+                variant="secondary"
+                size="md"
+                className="w-full"
+                onClick={() => {
+                  logout();
+                  onClose();
+                }}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Déconnexion
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/inscription"
+                className={cn(buttonVariants({ variant: 'primary', size: 'md' }), 'w-full')}
+              >
+                Créer un compte
+              </Link>
+              <Link
+                to="/connexion"
+                className={cn(buttonVariants({ variant: 'secondary', size: 'md' }), 'w-full')}
+              >
+                Se connecter
+              </Link>
+            </>
+          )}
           <p className="pt-2 text-xs leading-relaxed text-[var(--color-text-secondary)]">
             Zone pilote : {BRAND.pilotDepartments.join(', ')}.
           </p>

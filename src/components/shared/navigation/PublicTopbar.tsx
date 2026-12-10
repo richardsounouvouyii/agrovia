@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Menu } from 'lucide-react';
+import { LayoutDashboard, LogOut, Menu } from 'lucide-react';
 import { BRAND } from '@/app/brand';
 import { AgroviaLogo } from '@/components/shared/AgroviaLogo';
 import { MobileNavDrawer } from '@/components/shared/navigation/MobileNavDrawer';
 import { PUBLIC_NAV_ITEMS } from '@/components/shared/navigation/publicNavItems';
+import { Button } from '@/components/ui/Button';
 import { buttonVariants } from '@/components/ui/buttonVariants';
 import { Container } from '@/components/ui/Container';
+import { useAuth } from '@/features/auth/context/authContext';
 import { cn } from '@/lib/cn';
 
 export function PublicTopbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const { isAuthenticated, logout } = useAuth();
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -56,18 +59,41 @@ export function PublicTopbar() {
           </nav>
 
           <div className="hidden items-center gap-2.5 lg:flex">
-            <Link
-              to="/connexion"
-              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-            >
-              Se connecter
-            </Link>
-            <Link
-              to="/inscription"
-              className={buttonVariants({ variant: 'primary', size: 'sm' })}
-            >
-              Créer un compte
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/app"
+                  className={buttonVariants({ variant: 'primary', size: 'sm' })}
+                >
+                  <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                  Mon espace
+                </Link>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={logout}
+                  aria-label="Se déconnecter"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  Sortir
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/connexion"
+                  className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                >
+                  Se connecter
+                </Link>
+                <Link
+                  to="/inscription"
+                  className={buttonVariants({ variant: 'primary', size: 'sm' })}
+                >
+                  Créer un compte
+                </Link>
+              </>
+            )}
           </div>
 
           <button
