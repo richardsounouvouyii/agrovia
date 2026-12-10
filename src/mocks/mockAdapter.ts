@@ -31,8 +31,36 @@ import {
   type CreateCareRequestPayload,
   type VetDecisionPayload,
 } from '@/mocks/veterinaryStore';
+import {
+  addTransportVehicle,
+  applyTransportAction,
+  createRelayMandate,
+  createSupportTicket,
+  createTransportMission,
+  getConversations,
+  getNotificationsState,
+  getRelayWorkspace,
+  getSupportTickets,
+  getTransportMissions,
+  getTransportVehicles,
+  logRelayAction,
+  markAllNotificationsRead,
+  markNotificationRead,
+  reportConversation,
+  revokeRelayMandate,
+  sendConversationMessage,
+  updateNotificationPreferences,
+  type TransportActionPayload,
+} from '@/mocks/operationsStore';
 import { toProductListingSummary } from '@/mocks/fixtures/productsFixtures';
 import type { DemoUser, UserRole } from '@/types/auth';
+import type {
+  AttachmentKind,
+  NotificationPreferencesDto,
+  RelayMandateScope,
+  SupportTicketCategory,
+  TransportVehicleDto,
+} from '@/types/operations';
 import type { ListingLifecycleStatus } from '@/types/orders';
 import type {
   LivestockSpecies,
@@ -648,6 +676,160 @@ export async function resolveMockEndpoint(
   // GET /finances — synthèse et journal financiers simulés
   if (context.method === 'GET' && context.path === '/finances') {
     return buildFinanceSummary();
+  }
+
+  // ─── LOT 6 : TRANSPORT ────────────────────────────────────────────────
+  if (context.method === 'GET' && context.path === '/transport/missions') {
+    const items = getTransportMissions();
+    return { items, total: items.length };
+  }
+
+  if (context.method === 'POST' && context.path === '/transport/missions') {
+    const payload = context.body as Parameters<typeof createTransportMission>[0];
+    return createTransportMission(payload);
+  }
+
+  const transportActionMatch = context.path.match(/^\/transport\/missions\/([^/]+)\/action$/);
+  if (context.method === 'POST' && transportActionMatch) {
+    const missionId = transportActionMatch[1] ?? '';
+    const payload = context.body as TransportActionPayload;
+    const result = applyTransportAction(missionId, payload);
+    if (!result.ok) {
+      throw new MockHttpError(result.message, result.status, 'TRANSPORT_ACTION_ERROR');
+    }
+    return result.mission;
+  }
+
+  if (context.method === 'GET' && context.path === '/transport/vehicles') {
+    const items = getTransportVehicles();
+    return { items, total: items.length };
+  }
+
+  if (context.method === 'POST' && context.path === '/transport/vehicles') {
+    const payload = context.body as {
+      label: string;
+      vehicleType: TransportVehicleDto['vehicleType'];
+      capacityLabel: string;
+      plateHint: string;
+      coveredCommunes: string[];
+    };
+    return addTransportVehicle(payload);
+  }
+
+  // ─── LOT 6 : MESSAGERIE AUTORISÉE ─────────────────────────────────────
+  if (context.method === 'GET' && context.path === '/messages/conversations') {
+    const items = getConversations();
+    return { items, total: items.length };
+  }
+
+  const msgSendMatch = context.path.match(/^\/messages\/conversations\/([^/]+)\/messages$/);
+  if (context.method === 'POST' && msgSendMatch) {
+    const convId = msgSendMatch[1] ?? '';
+    const payload = context.body as {
+      body: string;
+      attachmentKind?: AttachmentKind | null;
+      senderName?: string;
+    };
+    const result = sendConversationMessage(convId, payload);
+    if (!result.ok) {
+      throw new MockHttpError(result.message, result.status, 'MESSAGE_ERROR');
+    }
+    return result.conversation;
+  }
+
+  const msgReportMatch = context.path.match(/^\/messages\/conversations\/([^/]+)\/report$/);
+  if (context.method === 'POST' && msgReportMatch) {
+    const convId = msgReportMatch[1] ?? '';
+    const payload = (context.body ?? {}) as { reason?: string };
+    const result = reportConversation(convId, payload.reason ?? 'Comportement inapproprié');
+    if (!result.ok) {
+      throw new MockHttpError(result.message, result.status, 'REPORT_ERROR');
+    }
+    return result.conversation;
+  }
+
+  // ─── LOT 6 : NOTIFICATIONS & PRÉFÉRENCES ──────────────────────────────
+  if (context.method === 'GET' && context.path === '/notifications') {
+    return getNotificationsState();
+  }
+
+  const notifReadMatch = context.path.match(/^\/notifications\/([^/]+)\/read$/);
+  if (context.method === 'POST' && notifReadMatch) {
+    const id = notifReadMatch[1] ?? '';
+    const updated = markNotificationRead(id);
+    if (!updated) {
+      throw new MockHttpError('Notification introuvable.', 404, 'NOT_FOUND');
+    }
+    return updated;
+  }
+
+  if (context.method === 'POST' && context.path === '/notifications/read-all') {
+    markAllNotificationsRead();
+    return getNotificationsState();
+  }
+
+  if (context.method === 'PATCH' && context.path === '/notifications/preferences') {
+    const patch = (context.body ?? {}) as Partial<NotificationPreferencesDto>;
+    return updateNotificationPreferences(patch);
+  }
+
+  // ─── LOT 6 : ASSISTANCE & LITIGES ─────────────────────────────────────
+  if (context.method === 'GET' && context.path === '/support/tickets') {
+    const items = getSupportTickets();
+    return { items, total: items.length };
+  }
+
+  if (context.method === 'POST' && context.path === '/support/tickets') {
+    const payload = context.body as {
+      category: SupportTicketCategory;
+      referenceCode?: string;
+      subject: string;
+      description: string;
+      hasSimulatedProof?: boolean;
+    };
+    return createSupportTicket(payload);
+  }
+
+  // ─── LOT 6 : AGENTS RELAIS & MANDATS EXPLICITES ───────────────────────
+  if (context.method === 'GET' && context.path === '/relay/mandates') {
+    return getRelayWorkspace();
+  }
+
+  if (context.method === 'POST' && context.path === '/relay/mandates') {
+    const payload = context.body as {
+      producerName: string;
+      producerPhoneMasked: string;
+      commune: string;
+      scopes: RelayMandateScope[];
+      consentMethodLabel: string;
+      relayAgentName?: string;
+    };
+    return createRelayMandate(payload);
+  }
+
+  const revokeMandateMatch = context.path.match(/^\/relay\/mandates\/([^/]+)\/revoke$/);
+  if (context.method === 'POST' && revokeMandateMatch) {
+    const mandateId = revokeMandateMatch[1] ?? '';
+    const payload = (context.body ?? {}) as { relayAgentName?: string };
+    const updated = revokeRelayMandate(mandateId, payload.relayAgentName);
+    if (!updated) {
+      throw new MockHttpError('Mandat introuvable.', 404, 'NOT_FOUND');
+    }
+    return updated;
+  }
+
+  if (context.method === 'POST' && context.path === '/relay/actions') {
+    const payload = context.body as {
+      mandateId: string;
+      scope: RelayMandateScope;
+      actionSummary: string;
+      relayAgentName?: string;
+    };
+    const result = logRelayAction(payload);
+    if (!result.ok) {
+      throw new MockHttpError(result.message, result.status, 'RELAY_ACTION_ERROR');
+    }
+    return result.log;
   }
 
   throw new MockHttpError(

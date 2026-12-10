@@ -117,6 +117,36 @@ const VetConsultationsPage = lazy(() =>
   })),
 );
 
+const TransportPage = lazy(() =>
+  import('@/features/transport/pages/TransportPage').then((mod) => ({
+    default: mod.TransportPage,
+  })),
+);
+
+const MessagesPage = lazy(() =>
+  import('@/features/messaging/pages/MessagesPage').then((mod) => ({
+    default: mod.MessagesPage,
+  })),
+);
+
+const NotificationsPage = lazy(() =>
+  import('@/features/notifications/pages/NotificationsPage').then((mod) => ({
+    default: mod.NotificationsPage,
+  })),
+);
+
+const SupportPage = lazy(() =>
+  import('@/features/support/pages/SupportPage').then((mod) => ({
+    default: mod.SupportPage,
+  })),
+);
+
+const RelayPage = lazy(() =>
+  import('@/features/support/pages/RelayPage').then((mod) => ({
+    default: mod.RelayPage,
+  })),
+);
+
 function withRouteSuspense(element: ReactNode) {
   return (
     <Suspense
@@ -336,35 +366,31 @@ export const appRoutes: RouteObject[] = [
       },
       {
         path: 'transport',
+        element: withRouteSuspense(<TransportPage />),
+      },
+      {
+        path: 'messages',
+        element: withRouteSuspense(<MessagesPage />),
+      },
+      {
+        path: 'notifications',
+        element: withRouteSuspense(<NotificationsPage />),
+      },
+      {
+        path: 'assistance',
+        element: withRouteSuspense(<SupportPage />),
+      },
+      {
+        path: 'relais',
         element: (
-          <ComingSoonPage
-            title="Missions de transport et devis"
-            lotLabel="Prévu au Lot 6"
-            summary="Gérez vos véhicules, zones pilotes, devis tarifaires en FCFA et preuves de livraison."
-            plannedFeatures={[
-              'Saisie commune/village et adresse textuelle (sans GPS obligatoire)',
-              'Devis clair, acceptation, enlèvement et confirmation de remise',
-              'Suivi d’étapes sans faux suivi GPS temps réel',
-              'Ergonomie pensée pour un usage terrain mobile',
-            ]}
-          />
+          <RequireRole allowedRoles={['relais']}>
+            {withRouteSuspense(<RelayPage />)}
+          </RequireRole>
         ),
       },
       {
         path: '*',
-        element: (
-          <ComingSoonPage
-            title="Module connecté en préparation"
-            lotLabel="Prévu aux Lots 4 à 6"
-            summary="Cet écran de votre espace connecté (messagerie, notifications, assistance ou accompagnement relais) sera activé dans les prochains lots."
-            plannedFeatures={[
-              'Messagerie autorisée entre acteurs d’une transaction (Lot 6)',
-              'Alertes lues/non lues et préférences de notifications (Lot 6)',
-              'Suivi des litiges et mandats d’agents relais (Lot 6)',
-              'Navigation cohérente desktop et mobile',
-            ]}
-          />
-        ),
+        element: <NotFoundPage />,
       },
     ],
   },
