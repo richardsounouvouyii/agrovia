@@ -1,0 +1,27 @@
+:root {
+  /* Palette Agrovia — couleurs unies exclusivement */
+  --color-primary: #216447;
+  --color-primary-hover: #164A35;
+  --color-surface-green: #EAF3ED;
+  --color-surface-white: #FFFFFF;
+  --color-bg: #F6F8F7;
+  --color-text: #18251E;
+  --color-text-secondary: #66736C;
+  --color-text-on-green-surface: #35473D;
+  --color-border: #DDE5DF;
+  --color-border-strong: #C3D2C8;
+  --color-ochre: #B78135;
+  --color-error: #B42318;
+  --color-success: #216447;
+
+  /* Typographie locale (@fontsource-variable) */
+  --font-heading: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'DM Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Rayons et ombres discrètes (noms préfixés pour préserver l'échelle Tailwind v4) */
+  --agrovia-radius-sm: 0.5rem;
+  --agrovia-radius-md: 0.75rem;
+  --agrovia-radius-lg: 1rem;
+  --shadow-subtle: 0 1px 2px rgba(24, 37, 30, 0.05), 0 4px 12px rgba(24, 37, 30, 0.04);
+}
+
