@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
   Flag,
   Info,
+  LogIn,
   MessageSquare,
   Minus,
   PackageX,
@@ -15,12 +16,15 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { buttonVariants } from '@/components/ui/buttonVariants';
+import { useAuth } from '@/features/auth/context/authContext';
 import { calculateOrderBreakdown } from '@/features/marketplace/utils/pricing';
+import { useCreateOrder } from '@/features/orders/hooks/useOrders';
+import { ApiError } from '@/lib/httpClient';
 import { cn } from '@/lib/cn';
 import { formatQuantity, formatUnitPrice, formatXof } from '@/lib/format';
 import type { ProductDetailDto } from '@/types/domain';
+import type { DeliveryMethod } from '@/types/orders';
 
-type DeliveryMode = 'retrait' | 'livraison';
 type SimulationStage = 'idle' | 'confirming' | 'prepared';
 
 export interface OrderSimulationPanelProps {
@@ -34,12 +38,17 @@ export function OrderSimulationPanel({
   onOpenContact,
   onOpenReport,
 }: OrderSimulationPanelProps) {
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const createOrderMutation = useCreateOrder();
+
   const isOutOfStock = product.availableQuantity === 0;
   const [quantityInput, setQuantityInput] = useState<string>(isOutOfStock ? '0' : '1');
   const [quantityError, setQuantityError] = useState<string | null>(null);
-  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('retrait');
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMethod>('retrait');
   const [stage, setStage] = useState<SimulationStage>('idle');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
 
   const numericQty = Number(quantityInput);
   const isValidQuantity =
@@ -56,6 +65,7 @@ export function OrderSimulationPanel({
   const applyQuantity = (nextValue: number) => {
     if (isOutOfStock) return;
     setStage('idle');
+    setOrderError(null);
     if (nextValue < 1) {
       setQuantityInput('1');
       setQuantityError('La quantité minimale est de 1.');
@@ -77,6 +87,7 @@ export function OrderSimulationPanel({
 
   const handleManualInput = (raw: string) => {
     setStage('idle');
+    setOrderError(null);
     setQuantityInput(raw);
 
     if (raw.trim() === '') {
@@ -104,10 +115,35 @@ export function OrderSimulationPanel({
   };
 
   const handleConfirmPreparation = () => {
-    if (!isValidQuantity || isSubmitting) return;
-    setIsSubmitting(true);
-    setStage('prepared');
-    setIsSubmitting(false);
+    if (!isValidQuantity || createOrderMutation.isPending) return;
+
+    if (!isAuthenticated) {
+      setStage('prepared');
+      return;
+    }
+
+    setOrderError(null);
+    createOrderMutation.mutate(
+      {
+        productId: product.id,
+        quantity: numericQty,
+        deliveryMethod: deliveryMode,
+        buyerDisplayName: user?.displayName,
+      },
+      {
+        onSuccess: (createdOrder) => {
+          navigate(`/app/commande/${createdOrder.id}`);
+        },
+        onError: (err) => {
+          setOrderError(
+            err instanceof ApiError
+              ? err.message
+              : 'Impossible de créer la commande de démonstration.',
+          );
+          setStage('idle');
+        },
+      },
+    );
   };
 
   return (
@@ -326,6 +362,16 @@ export function OrderSimulationPanel({
         </p>
       </div>
 
+      {orderError ? (
+        <p
+          role="alert"
+          className="mt-3 flex items-center gap-1.5 text-xs font-medium text-[var(--color-error)]"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{orderError}</span>
+        </p>
+      ) : null}
+
       {/* Zone d'action avec étape de confirmation explicite (sans faux paiement) */}
       <div className="mt-5 space-y-2.5">
         {stage === 'idle' ? (
@@ -353,10 +399,14 @@ export function OrderSimulationPanel({
               <Button
                 variant="primary"
                 size="sm"
-                disabled={isSubmitting}
+                disabled={createOrderMutation.isPending}
                 onClick={handleConfirmPreparation}
               >
-                Confirmer la simulation
+                {createOrderMutation.isPending
+                  ? 'Création...'
+                  : isAuthenticated
+                    ? 'Créer la commande démo'
+                    : 'Confirmer la simulation'}
               </Button>
               <Button
                 variant="secondary"
@@ -377,16 +427,17 @@ export function OrderSimulationPanel({
               Simulation de commande enregistrée localement
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-text-on-green-surface)]">
-              Aucun paiement n&apos;a été débité. Le tunnel complet de commande et paiement
-              simulé sera activé au <strong>Lot 4</strong> après la mise en place des
-              comptes utilisateurs (Lot 3).
+              Connectez-vous avec un profil de démonstration pour ouvrir le suivi complet et
+              le paiement simulé (aucun débit réel).
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
-                to="/app/achats"
-                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                to="/connexion"
+                state={{ from: location.pathname }}
+                className={buttonVariants({ variant: 'primary', size: 'sm' })}
               >
-                Voir le suivi prévu (Lot 4)
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                Se connecter (démo)
               </Link>
               <Button variant="ghost" size="sm" onClick={() => setStage('idle')}>
                 Modifier
@@ -409,4 +460,3 @@ export function OrderSimulationPanel({
     </aside>
   );
 }
-

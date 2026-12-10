@@ -1,18 +1,26 @@
 import { BRAND } from '@/app/brand';
 import {
+  applyOrderAction,
+  buildFinanceSummary,
+  createDemoOrder,
+  getCatalogProducts,
+  getDemoOrders,
+  getSellerListings,
+  patchSellerListing,
+  upsertSellerListing,
+  type CreateDemoOrderPayload,
+  type OrderActionPayload,
+  type UpsertSellerListingPayload,
+} from '@/mocks/demoStore';
+import {
   DEMO_ACCOUNTS,
   DEMO_OTP_CODE,
   MOCK_DASHBOARD_OVERVIEWS,
 } from '@/mocks/fixtures/authFixtures';
-import {
-  MOCK_FEATURED_VETS,
-  MOCK_RECENT_LISTINGS,
-} from '@/mocks/fixtures/homeFixtures';
-import {
-  MOCK_PRODUCTS,
-  toProductListingSummary,
-} from '@/mocks/fixtures/productsFixtures';
+import { MOCK_FEATURED_VETS } from '@/mocks/fixtures/homeFixtures';
+import { toProductListingSummary } from '@/mocks/fixtures/productsFixtures';
 import type { DemoUser, UserRole } from '@/types/auth';
+import type { ListingLifecycleStatus } from '@/types/orders';
 
 export interface MockRequestContext {
   method: string;
@@ -86,14 +94,18 @@ export async function resolveMockEndpoint(
 
   // GET /products — utilisé par l'accueil (limit) et par le catalogue complet (filtres + tri + pagination)
   if (context.method === 'GET' && context.path === '/products') {
+    const liveProducts = getCatalogProducts();
     const isHomePreview = context.query?.view === 'home';
     if (isHomePreview) {
       const pillar = context.query?.pillar;
       const limit = Number(context.query?.limit ?? 6);
+      const activeListings = liveProducts
+        .filter((item) => item.availableQuantity > 0)
+        .map(toProductListingSummary);
       const filtered =
         pillar === 'fourrage' || pillar === 'fumier'
-          ? MOCK_RECENT_LISTINGS.filter((item) => item.pillar === pillar)
-          : MOCK_RECENT_LISTINGS;
+          ? activeListings.filter((item) => item.pillar === pillar)
+          : activeListings;
 
       return {
         items: filtered.slice(0, Number.isFinite(limit) && limit > 0 ? limit : 6),
@@ -131,7 +143,7 @@ export async function resolveMockEndpoint(
       context.query?.inStockOnly === true || context.query?.inStockOnly === 'true';
     const sort = typeof context.query?.sort === 'string' ? context.query.sort : 'recent';
 
-    let results = MOCK_PRODUCTS.map(toProductListingSummary);
+    let results = liveProducts.map(toProductListingSummary);
 
     if (q) {
       results = results.filter((item) => {
@@ -219,15 +231,18 @@ export async function resolveMockEndpoint(
   // GET /products/:id — fiche détaillée produit
   const detailMatch = context.path.match(/^\/products\/([^/]+)$/);
   if (context.method === 'GET' && detailMatch) {
+    const liveProducts = getCatalogProducts();
     const productId = detailMatch[1];
-    const found = MOCK_PRODUCTS.find((item) => item.id === productId);
+    const found = liveProducts.find((item) => item.id === productId);
     if (!found) {
       throw new MockHttpError('Cette annonce est introuvable ou a été retirée.', 404, 'NOT_FOUND');
     }
 
-    const similarListings = MOCK_PRODUCTS.filter(
-      (item) => item.id !== found.id && item.pillar === found.pillar && item.availableQuantity > 0,
-    )
+    const similarListings = liveProducts
+      .filter(
+        (item) =>
+          item.id !== found.id && item.pillar === found.pillar && item.availableQuantity > 0,
+      )
       .slice(0, 3)
       .map(toProductListingSummary);
 
@@ -241,7 +256,7 @@ export async function resolveMockEndpoint(
   const reportMatch = context.path.match(/^\/products\/([^/]+)\/report$/);
   if (context.method === 'POST' && reportMatch) {
     const productId = reportMatch[1];
-    const exists = MOCK_PRODUCTS.some((item) => item.id === productId);
+    const exists = getCatalogProducts().some((item) => item.id === productId);
     if (!exists) {
       throw new MockHttpError('Annonce introuvable pour le signalement.', 404, 'NOT_FOUND');
     }
@@ -256,7 +271,7 @@ export async function resolveMockEndpoint(
   const contactMatch = context.path.match(/^\/products\/([^/]+)\/contact$/);
   if (context.method === 'POST' && contactMatch) {
     const productId = contactMatch[1];
-    const exists = MOCK_PRODUCTS.some((item) => item.id === productId);
+    const exists = getCatalogProducts().some((item) => item.id === productId);
     if (!exists) {
       throw new MockHttpError('Annonce introuvable pour prise de contact.', 404, 'NOT_FOUND');
     }
@@ -376,6 +391,88 @@ export async function resolveMockEndpoint(
     const overview =
       MOCK_DASHBOARD_OVERVIEWS[roleParam] ?? MOCK_DASHBOARD_OVERVIEWS.agriculteur;
     return overview;
+  }
+
+  // GET /seller/listings — annonces du compte connecté (Lot 4)
+  if (context.method === 'GET' && context.path === '/seller/listings') {
+    const status = context.query?.status;
+    const all = getSellerListings();
+    const filtered =
+      typeof status === 'string' && status !== 'tout'
+        ? all.filter((item) => item.lifecycleStatus === status)
+        : all;
+    return { items: filtered, total: filtered.length };
+  }
+
+  // POST /seller/listings — créer ou modifier une annonce (Lot 4)
+  if (context.method === 'POST' && context.path === '/seller/listings') {
+    const payload = context.body as UpsertSellerListingPayload;
+    return upsertSellerListing(payload);
+  }
+
+  // PATCH /seller/listings/:id — statut, stock ou prix
+  const patchListingMatch = context.path.match(/^\/seller\/listings\/([^/]+)$/);
+  if (context.method === 'PATCH' && patchListingMatch) {
+    const id = patchListingMatch[1] ?? '';
+    const patch = (context.body ?? {}) as {
+      lifecycleStatus?: ListingLifecycleStatus;
+      availableQuantity?: number;
+      priceXof?: number;
+    };
+    const updated = patchSellerListing(id, patch);
+    if (!updated) {
+      throw new MockHttpError('Annonce vendeur introuvable.', 404, 'NOT_FOUND');
+    }
+    return updated;
+  }
+
+  // GET /orders — liste des achats ou ventes (Lot 4)
+  if (context.method === 'GET' && context.path === '/orders') {
+    const perspective = context.query?.perspective;
+    const all = getDemoOrders();
+    const filtered =
+      perspective === 'achat' || perspective === 'vente'
+        ? all.filter((item) => item.perspective === perspective)
+        : all;
+    return { items: filtered, total: filtered.length };
+  }
+
+  // POST /orders — création d'une commande simulée avec contrôle atomique du stock
+  if (context.method === 'POST' && context.path === '/orders') {
+    const payload = context.body as CreateDemoOrderPayload;
+    const result = createDemoOrder(payload);
+    if (!result.ok) {
+      throw new MockHttpError(result.message, result.status, result.code);
+    }
+    return result.order;
+  }
+
+  // GET /orders/:id — détail d'une commande
+  const orderDetailMatch = context.path.match(/^\/orders\/([^/]+)$/);
+  if (context.method === 'GET' && orderDetailMatch) {
+    const orderId = orderDetailMatch[1];
+    const found = getDemoOrders().find((item) => item.id === orderId);
+    if (!found) {
+      throw new MockHttpError('Commande introuvable.', 404, 'NOT_FOUND');
+    }
+    return found;
+  }
+
+  // POST /orders/:id/action — transitions d'état commande / paiement simulé / livraison / avis
+  const orderActionMatch = context.path.match(/^\/orders\/([^/]+)\/action$/);
+  if (context.method === 'POST' && orderActionMatch) {
+    const orderId = orderActionMatch[1] ?? '';
+    const payload = context.body as OrderActionPayload;
+    const result = applyOrderAction(orderId, payload);
+    if (!result.ok) {
+      throw new MockHttpError(result.message, result.status, result.code);
+    }
+    return result.order;
+  }
+
+  // GET /finances — synthèse et journal financiers simulés
+  if (context.method === 'GET' && context.path === '/finances') {
+    return buildFinanceSummary();
   }
 
   throw new MockHttpError(

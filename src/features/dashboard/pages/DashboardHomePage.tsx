@@ -238,7 +238,7 @@ export function DashboardHomePage() {
                   >
                     <span className="flex items-center gap-2.5">
                       <PlusCircle className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
-                      Publier une annonce (Lot 4)
+                      Publier une annonce
                     </span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
@@ -261,7 +261,7 @@ export function DashboardHomePage() {
                     >
                       <span className="flex items-center gap-2.5">
                         <Package className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
-                        Gérer mes annonces (Lot 4)
+                        Gérer mes annonces
                       </span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </Link>

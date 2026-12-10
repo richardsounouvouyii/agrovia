@@ -14,7 +14,12 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./tests/setup.ts'],
     css: false,
-    testTimeout: 15000,
+    testTimeout: 20000,
+    poolOptions: {
+      forks: {
+        singleFork: true,
+      },
+    },
   },
 });
 

@@ -5,14 +5,14 @@ Nom provisoire Agrovia (programme AEV-Connect Bénin), frontend React responsive
 ## Lots
 - [x] 1. Fondation et accueil public (validé)
 - [x] 2. Catalogue et fiche produit (validé)
-- [x] 3. Authentification de démonstration et espaces utilisateurs (vérifié visuellement dans Chrome sur 360, 390, 768, 1024 et 1440 px — en attente de validation utilisateur)
-- [ ] 4. Annonces, commandes, paiement simulé
+- [x] 3. Authentification de démonstration et espaces utilisateurs (validé et poussé sur GitHub)
+- [x] 4. Annonces, commandes, paiement simulé (vérifié visuellement dans Chrome sur 360, 390, 1440 px — en attente de validation utilisateur)
 - [ ] 5. Santé animale
 - [ ] 6. Transport et communication
 - [ ] 7. Administration
 - [ ] 8. Optimisation et monétisation
 
-## Architecture mise en place (Lots 1 à 3)
+## Architecture mise en place (Lots 1 à 4)
 ```
 agrovia-frontend/
   index.html / README.md
@@ -20,51 +20,53 @@ agrovia-frontend/
   vite.config.ts / vitest.config.ts / eslint.config.js / tsconfig*.json
   public/favicon.svg
   src/
-    app/                # brand.ts, providers.tsx (QueryClient + AuthProvider), router.tsx (routes lazy + gardes)
+    app/                # brand.ts, providers.tsx, router.tsx (lazy routes + gardes)
     assets/images/      # 8 photos agricoles contexte béninois optimisées + PROVENANCE.md
     components/ui/      # Button, buttonVariants, Badge, Container, SectionHeading, Skeleton
     components/shared/  # AgroviaLogo, ImageWithFallback, StateBlocks, ErrorBoundary, ComingSoonPage, StatusPages
       navigation/       # publicNavItems, DemoBanner, PublicTopbar, MobileNavDrawer, PublicFooter, Breadcrumb,
                         # dashboardNavItems, DashboardSidebar, DashboardTopbar, MobileBottomNav
     features/
-      auth/             # context/ (authContext, AuthProvider), api/, schemas/,
-                        # components/ (AuthShell, DemoAccountQuickLogin, RouteGuards),
-                        # pages/ (LoginPage, RegisterPage, VerifyOtpPage)
-      dashboard/        # api/, hooks/, components/ (RoleSwitchBanner),
-                        # pages/ (DashboardHomePage, ProfilePage)
-      home/             # api/, hooks/, schemas/, components/ (7 sections), pages/HomePage.tsx
-      marketplace/      # api/, hooks/, schemas/, utils/, components/, pages/ (MarketplacePage, ProductDetailPage)
+      auth/             # context/, api/, schemas/, components/, pages/ (Login, Register, VerifyOtp)
+      dashboard/        # api/, hooks/, components/ (RoleSwitchBanner), pages/ (DashboardHome, Profile)
+      home/             # api/, hooks/, schemas/, components/ (7 sections), pages/HomePage
+      listings/         # api/, hooks/, schemas/, pages/ (MyListingsPage, ListingFormPage)
+      marketplace/      # api/, hooks/, schemas/, utils/, components/, pages/ (Marketplace, ProductDetail)
+      orders/           # api/, hooks/, components/ (OrderStatusBadges, OrderCard),
+                        # pages/ (OrdersListPage, OrderDetailPage, FinancesPage)
     layouts/            # PublicLayout.tsx, DashboardLayout.tsx
     lib/                # cn.ts, format.ts, httpClient.ts
-    mocks/              # mockAdapter.ts, fixtures/ (productsFixtures, homeFixtures, authFixtures)
+    mocks/              # demoStore.ts, mockAdapter.ts, fixtures/ (productsFixtures, homeFixtures, authFixtures)
     styles/             # tokens.css, global.css (Tailwind CSS v4 @theme)
-    types/              # common.ts, domain.ts, auth.ts (schémas Zod DTO)
+    types/              # common.ts, domain.ts, auth.ts, orders.ts (schémas Zod DTO)
     main.tsx
-  tests/                # setup.ts, format.test.ts, HomePage.test.tsx, Marketplace.test.tsx, AuthAndDashboard.test.tsx
+  tests/                # setup.ts, format.test.ts, HomePage.test.tsx, Marketplace.test.tsx,
+                        # AuthAndDashboard.test.tsx, Lot4OrdersAndListings.test.tsx
 ```
 
 ## Dernière session
 - Date : 2026-12-10
 - Agent : Antigravity
-- Lot : Lot 3 — Authentification de démonstration (`/connexion`, `/inscription`, `/verification`), comptes multi-rôles et tableaux de bord Agriculteur / Éleveur (`/app`, `/app/profil`)
+- Lot : Lot 4 — Annonces vendeur (`/app/annonces`, `/app/annonces/nouvelle`, `/app/annonces/:id/modifier`), commandes (`/app/achats`, `/app/ventes`, `/app/commande/:id`) et finances/paiement simulé (`/app/finances`)
 - Fichiers créés / modifiés :
-  - Contrats & mocks : `src/types/auth.ts`, `src/mocks/fixtures/authFixtures.ts`, `src/mocks/mockAdapter.ts` (`POST /auth/login`, `POST /auth/register`, `POST /auth/verify-otp`, `GET /dashboard/overview`)
-  - Authentification & gardes : `src/features/auth/context/{authContext.ts,AuthProvider.tsx}`, `src/features/auth/api/authApi.ts`, `src/features/auth/schemas/authSchemas.ts`, `src/features/auth/components/{AuthShell,DemoAccountQuickLogin,RouteGuards}.tsx`, `src/features/auth/pages/{LoginPage,RegisterPage,VerifyOtpPage}.tsx`
-  - Navigation connectée & layout : `src/components/shared/navigation/{dashboardNavItems.ts,DashboardSidebar.tsx,DashboardTopbar.tsx,MobileBottomNav.tsx}`, `src/layouts/DashboardLayout.tsx`, mise à jour `PublicTopbar.tsx` et `MobileNavDrawer.tsx` (affichage « Mon espace » si connecté)
-  - Dashboard & profil : `src/features/dashboard/api/dashboardApi.ts`, `hooks/useDashboardOverview.ts`, `components/RoleSwitchBanner.tsx`, `pages/{DashboardHomePage,ProfilePage}.tsx`
-  - App & routage : `src/app/providers.tsx`, `src/app/router.tsx` (routes protégées `/app/*` et `/admin/*` via `RequireAuth` / `RequireRole`)
-  - Tests : `tests/setup.ts`, `tests/AuthAndDashboard.test.tsx`
+  - Contrats & store démo : `src/types/orders.ts`, `src/mocks/demoStore.ts`, `src/mocks/mockAdapter.ts` (`/seller/listings`, `/orders`, `/orders/:id`, `/orders/:id/action`, `/finances`)
+  - Feature Annonces : `src/features/listings/schemas/listingFormSchema.ts`, `api/listingsApi.ts`, `hooks/useSellerListings.ts`, `pages/{MyListingsPage,ListingFormPage}.tsx`
+  - Feature Commandes & Finances : `src/features/orders/api/ordersApi.ts`, `hooks/useOrders.ts`, `components/{OrderStatusBadges,OrderCard}.tsx`, `pages/{OrdersListPage,OrderDetailPage,FinancesPage}.tsx`
+  - Tunnel Marketplace → Commande : mise à jour de `src/features/marketplace/components/OrderSimulationPanel.tsx` (création de commande démo avec contrôle atomique de stock si connecté, ou renvoi `/connexion`)
+  - Navigation & routage : `src/app/router.tsx`, `src/components/shared/navigation/dashboardNavItems.ts`, `src/features/dashboard/pages/DashboardHomePage.tsx`
+  - Tests : `tests/setup.ts` (`resetDemoStore()`), `tests/Lot4OrdersAndListings.test.tsx`
 - Commandes exécutées et résultats :
   - `npm run typecheck` (`tsc -b --noEmit`) : **succès** (0 erreur)
   - `npm run lint` (`eslint .`) : **succès** (0 erreur, 0 avertissement)
-  - `npm run test` (`vitest run`) : **succès** (4 fichiers, **28/28 tests passés**, incluant redirection `/app` → `/connexion`, OTP invalide/valide, zéro `localStorage`, cumul et bascule `Agriculteur ↔ Éleveur`, consentements `/inscription`, modification `/app/profil`, garde `/admin` → `/403`)
-  - `npm run build` (`tsc -b && vite build`) : **succès** (routes auth/dashboard découpées en chunks différés de 5 à 13 Ko)
-  - Vérification visuelle Chrome (1440×900, 1024×768, 768×1024, 390×844, 360×800) : **succès** — 0 erreur console/réseau, 0 débordement horizontal, flux OTP, bascule multi-rôle, barre basse mobile, tiroir sidebar, `/app/profil`, `/403` et `/inscription` validés ; 4 micro-ajustements appliqués (badge `whitespace-nowrap`, alignement du sélecteur de rôle sur mobile/tablette, libellés sidebar concis, attributs `autoComplete`).
+  - `npm run test` (`vitest run`) : **succès** (5 fichiers, **33/33 tests passés**, incluant règles atomiques de stock, rejet sur-stock/transitions incompatibles, création/pause/archivage d'annonce, tunnel complet fiche produit → commande → paiement simulé sans débit réel → réception → reversement simulé, et synthèse `/app/finances`)
+  - `npm run build` (`tsc -b && vite build`) : **succès** (routes Lot 4 en chunks différés de 6 à 19 Ko)
+  - Vérification visuelle Chrome (1440×900, 390×844, 360×800) : **succès** — 0 erreur console/réseau, 0 débordement horizontal, cartes mobiles finances propres, 3 badges distincts commande/paiement/livraison, case de confirmation paiement simulé vérifiée ; 2 micro-ajustements appliqués (`end: true` sur `Mes annonces` et accord pluriel des unités dans le journal financier).
 - Décisions validées :
-  - Session fictive stockée exclusivement en `sessionStorage` (`agrovia_demo_session_v1`), jamais de jeton réel ni de dossier clinique dans `localStorage`
-  - Un même compte peut activer/retirer le cumul `Agriculteur + Éleveur` sans seconde inscription (toujours au moins 1 rôle actif)
-  - Les routes `/app/*` des lots 4 à 6 s'affichent dans `DashboardLayout` avec un état explicite « Bientôt disponible »
+  - États strictement distincts `orderStatus`, `paymentStatus` et `deliveryStatus` avec validation des transitions autorisées uniquement
+  - Décrémentation atomique du stock en mémoire démo lors de la commande et restauration automatique lors de l'annulation
+  - Mention permanente « Simulation — aucun débit réel » et aucun séquestre bancaire revendiqué
+  - Commission plateforme paramétrée en fixture à 5 % (`BRAND.projectObjectives.commissionRateFixturePercent`)
 - Limitations / blocages :
-  - Les gardes frontend (`RequireAuth` / `RequireRole`) sont purement ergonomiques ; l'authentification réelle, les jetons sécurisés et le RBAC seront imposés par le futur backend FastAPI.
-  - Les écrans d'annonces, commandes, paiement simulé, cheptel, soins, transport et messagerie restent en état explicite « Bientôt disponible » jusqu'aux lots 4 à 6.
-- Prochaine action : validation utilisateur (et push Git si souhaité), puis démarrage du **Lot 4 : Annonces, commandes et paiement simulé**.
+  - Store en mémoire démo : les créations/modifications sont réinitialisées au rechargement complet de la page (le stockage persistant sera assuré par FastAPI).
+  - La note vocale optionnelle et l'upload photo restent simulés localement jusqu'à l'intégration backend.
+- Prochaine action : validation utilisateur du Lot 4 (et commit/push Git si souhaité), puis démarrage du **Lot 5 : Santé animale (`/veterinaires`, `/veterinaires/:id`, `/app/cheptel`, `/app/sante`, `/app/pro/agenda`, `/app/pro/consultations`)**.

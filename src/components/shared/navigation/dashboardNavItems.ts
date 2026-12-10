@@ -44,11 +44,11 @@ export function getSidebarNavItems(role: UserRole): DashboardNavItem[] {
   if (role === 'agriculteur') {
     return [
       ...commonStart,
-      { label: 'Mes annonces', shortLabel: 'Annonces', to: '/app/annonces', icon: Package, lotBadge: 'Lot 4' },
-      { label: 'Publier un lot', to: '/app/annonces/nouvelle', icon: PlusCircle, lotBadge: 'Lot 4' },
-      { label: 'Mes ventes', shortLabel: 'Ventes', to: '/app/ventes', icon: ClipboardList, lotBadge: 'Lot 4' },
-      { label: 'Mes achats', shortLabel: 'Achats', to: '/app/achats', icon: ShoppingBag, lotBadge: 'Lot 4' },
-      { label: 'Finances (démo)', to: '/app/finances', icon: Wallet, lotBadge: 'Lot 4' },
+      { label: 'Mes annonces', shortLabel: 'Annonces', to: '/app/annonces', icon: Package, end: true },
+      { label: 'Publier un lot', to: '/app/annonces/nouvelle', icon: PlusCircle },
+      { label: 'Mes ventes', shortLabel: 'Ventes', to: '/app/ventes', icon: ClipboardList },
+      { label: 'Mes achats', shortLabel: 'Achats', to: '/app/achats', icon: ShoppingBag },
+      { label: 'Finances (démo)', to: '/app/finances', icon: Wallet },
       ...commonEnd,
     ];
   }
@@ -57,8 +57,9 @@ export function getSidebarNavItems(role: UserRole): DashboardNavItem[] {
     return [
       ...commonStart,
       { label: 'Acheter du fourrage', shortLabel: 'Marché', to: '/marketplace?categorie=fourrage', icon: Store },
-      { label: 'Annonces fumier', shortLabel: 'Annonces', to: '/app/annonces', icon: Sprout, lotBadge: 'Lot 4' },
-      { label: 'Achats & ventes', shortLabel: 'Commandes', to: '/app/achats', icon: ShoppingBag, lotBadge: 'Lot 4' },
+      { label: 'Annonces fumier', shortLabel: 'Annonces', to: '/app/annonces', icon: Sprout },
+      { label: 'Achats & ventes', shortLabel: 'Commandes', to: '/app/achats', icon: ShoppingBag },
+      { label: 'Finances (démo)', to: '/app/finances', icon: Wallet },
       { label: 'Mon cheptel', to: '/app/cheptel', icon: ClipboardList, lotBadge: 'Lot 5' },
       { label: 'Santé animale', shortLabel: 'Santé', to: '/app/sante', icon: HeartPulse, lotBadge: 'Lot 5' },
       ...commonEnd,
@@ -78,7 +79,7 @@ export function getSidebarNavItems(role: UserRole): DashboardNavItem[] {
     return [
       ...commonStart,
       { label: 'Missions & devis', shortLabel: 'Missions', to: '/app/transport', icon: Truck, lotBadge: 'Lot 6' },
-      { label: 'Finances (démo)', to: '/app/finances', icon: Wallet, lotBadge: 'Lot 4' },
+      { label: 'Finances (démo)', to: '/app/finances', icon: Wallet },
       ...commonEnd,
     ];
   }

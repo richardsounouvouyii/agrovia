@@ -51,6 +51,36 @@ const ProfilePage = lazy(() =>
   })),
 );
 
+const MyListingsPage = lazy(() =>
+  import('@/features/listings/pages/MyListingsPage').then((mod) => ({
+    default: mod.MyListingsPage,
+  })),
+);
+
+const ListingFormPage = lazy(() =>
+  import('@/features/listings/pages/ListingFormPage').then((mod) => ({
+    default: mod.ListingFormPage,
+  })),
+);
+
+const OrdersListPage = lazy(() =>
+  import('@/features/orders/pages/OrdersListPage').then((mod) => ({
+    default: mod.OrdersListPage,
+  })),
+);
+
+const OrderDetailPage = lazy(() =>
+  import('@/features/orders/pages/OrderDetailPage').then((mod) => ({
+    default: mod.OrderDetailPage,
+  })),
+);
+
+const FinancesPage = lazy(() =>
+  import('@/features/orders/pages/FinancesPage').then((mod) => ({
+    default: mod.FinancesPage,
+  })),
+);
+
 function withRouteSuspense(element: ReactNode) {
   return (
     <Suspense
@@ -243,99 +273,31 @@ export const appRoutes: RouteObject[] = [
       },
       {
         path: 'annonces',
-        element: (
-          <ComingSoonPage
-            title="Gestion de mes annonces"
-            lotLabel="Prévu au Lot 4"
-            summary="Gérez prochainement vos brouillons, publications, pauses et niveaux de stock pour vos fourrages et fumiers."
-            plannedFeatures={[
-              'Liste des lots actifs, brouillons, réservés ou épuisés',
-              'Modification rapide des prix en FCFA et stocks disponibles',
-              'Distinction stricte fumier brut / fumier composté',
-              'Archivage et suivi du statut de validation',
-            ]}
-          />
-        ),
+        element: withRouteSuspense(<MyListingsPage />),
       },
       {
         path: 'annonces/nouvelle',
-        element: (
-          <ComingSoonPage
-            title="Publier une nouvelle annonce"
-            lotLabel="Prévu au Lot 4"
-            summary="Formulaire complet de mise en ligne d'un lot de fourrage, résidus agricoles ou fumier."
-            plannedFeatures={[
-              'Choix de catégorie, photos, quantité et unité (botte, sac, kg, tonne)',
-              'Prix unitaire entier XOF, commune et options de livraison',
-              'Précision obligatoire fumier brut vs composté + justificatif éventuel',
-              'Enregistrement en brouillon ou publication directe',
-            ]}
-          />
-        ),
+        element: withRouteSuspense(<ListingFormPage />),
+      },
+      {
+        path: 'annonces/:id/modifier',
+        element: withRouteSuspense(<ListingFormPage />),
       },
       {
         path: 'achats',
-        element: (
-          <ComingSoonPage
-            title="Suivi de mes achats"
-            lotLabel="Prévu au Lot 4"
-            summary="Retrouvez prochainement toutes vos commandes d'achats, filtres par statut et confirmations de réception."
-            plannedFeatures={[
-              'États distincts : commande, paiement simulé et livraison',
-              'Confirmation de réception et évaluation après remise',
-              'Annulation et réclamation selon le statut courant',
-              'Mention permanente « Simulation — aucun débit réel »',
-            ]}
-          />
-        ),
+        element: withRouteSuspense(<OrdersListPage perspective="achat" />),
       },
       {
         path: 'ventes',
-        element: (
-          <ComingSoonPage
-            title="Suivi de mes ventes"
-            lotLabel="Prévu au Lot 4"
-            summary="Confirmez les commandes reçues, préparez les lots et suivez les remises en mode démonstration."
-            plannedFeatures={[
-              'Confirmation vendeur et préparation de commande',
-              'Décrémentation cohérente des stocks disponibles',
-              'Coordination retrait sur exploitation ou transporteur',
-              'Historique des reversements simulés',
-            ]}
-          />
-        ),
+        element: withRouteSuspense(<OrdersListPage perspective="vente" />),
       },
       {
         path: 'commande/:id',
-        element: (
-          <ComingSoonPage
-            title="Détail de commande et paiement simulé"
-            lotLabel="Prévu au Lot 4"
-            summary="Récapitulatif détaillé d'une commande, frais configurables (fixture 5 %) et étapes de remise."
-            plannedFeatures={[
-              'Récapitulatif quantité, prix unitaire, frais et total XOF',
-              'Paiement simulé sans débit réel ni séquestre bancaire inventé',
-              'Confirmation de réception et suivi des statuts',
-              'Protection contre les doubles clics et actions incompatibles',
-            ]}
-          />
-        ),
+        element: withRouteSuspense(<OrderDetailPage />),
       },
       {
         path: 'finances',
-        element: (
-          <ComingSoonPage
-            title="Finances et commissions (simulation)"
-            lotLabel="Prévu au Lot 4"
-            summary="Historique des montants, commissions (fixture 5 %), reversements et remboursements simulés."
-            plannedFeatures={[
-              'Montants entiers en FCFA (XOF) avec chiffres tabulaires',
-              'Transparence sur la commission de plateforme simulée',
-              'Suivi des remboursements et litiges démo',
-              'Aucun mouvement bancaire réel',
-            ]}
-          />
-        ),
+        element: withRouteSuspense(<FinancesPage />),
       },
       {
         path: 'cheptel',
